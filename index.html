@@ -408,6 +408,24 @@
       </div>
     </div>
   </div>
+  <!-- Clear Circuit Confirm Popover -->
+  <div id="clearConfirmPopover" class="confirm-popover" role="dialog" aria-hidden="true">
+    <div class="confirm-popover-header">
+      <i class="fa-solid fa-trash-can"></i>
+      <span>Clear the circuit?</span>
+    </div>
+    <p>This removes all gates. You can still undo it afterward.</p>
+    <label class="confirm-checkbox">
+      <input type="checkbox" id="clearConfirmDontShow" />
+      <span class="confirm-checkbox-box"></span>
+      <span>Don't show this again</span>
+    </label>
+    <div class="confirm-actions">
+      <button id="clearConfirmCancelBtn" class="btn btn-soft" style="flex:1">Cancel</button>
+      <button id="clearConfirmOkBtn" class="btn confirm-danger-btn" style="flex:1">Clear Circuit</button>
+    </div>
+  </div>
+
   <!-- Floating Contact Button -->
   <button id="contactFab" class="contact-fab" aria-label="Contact me" title="Contact me">
     <i class="fa-solid fa-envelope"></i>

@@ -1149,13 +1149,81 @@ function addGateToFirstEmpty(gateType) {
   setExplain(gateType); // call after recompute so impact reflects updated state
 }
 
-function clearCircuit() {
-  if (circuit.some(Boolean) && !confirm("Clear the circuit? This removes all gates")) return;
-  pushHistory();
-  circuit.fill(null);
-  selectedSlot = null;
-  setExplain(null);
-  recomputeState();
+const CLEAR_CONFIRM_SKIP_KEY = "quantum_sandbox_skip_clear_confirm_v1";
+
+function positionClearConfirmPopover(popover, anchorBtn) {
+  const margin = 10;
+  const btnRect = anchorBtn.getBoundingClientRect();
+  const popRect = popover.getBoundingClientRect();
+
+  let left = btnRect.left + btnRect.width / 2 - popRect.width / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - popRect.width - 8));
+
+  const spaceAbove = btnRect.top;
+  const spaceBelow = window.innerHeight - btnRect.bottom;
+  let top, origin;
+  if (spaceAbove >= popRect.height + margin || spaceAbove > spaceBelow) {
+    top = btnRect.top - popRect.height - margin;
+    origin = "bottom center";
+  } else {
+    top = btnRect.bottom + margin;
+    origin = "top center";
+  }
+  top = Math.max(8, Math.min(top, window.innerHeight - popRect.height - 8));
+
+  popover.style.left = left + "px";
+  popover.style.top = top + "px";
+  popover.style.transformOrigin = origin;
+}
+
+function confirmClearCircuit(anchorBtn) {
+  if (localStorage.getItem(CLEAR_CONFIRM_SKIP_KEY)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const popover = document.getElementById("clearConfirmPopover");
+    const checkbox = document.getElementById("clearConfirmDontShow");
+    const okBtn = document.getElementById("clearConfirmOkBtn");
+    const cancelBtn = document.getElementById("clearConfirmCancelBtn");
+    checkbox.checked = false;
+
+    function cleanup(result) {
+      popover.classList.remove("visible");
+      popover.setAttribute("aria-hidden", "true");
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onOutsideClick, true);
+      resolve(result);
+    }
+    function onOk() {
+      if (checkbox.checked) localStorage.setItem(CLEAR_CONFIRM_SKIP_KEY, "1");
+      cleanup(true);
+    }
+    function onCancel() { cleanup(false); }
+    function onKey(e) { if (e.key === "Escape") cleanup(false); }
+    function onOutsideClick(e) { if (!popover.contains(e.target)) cleanup(false); }
+
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    document.addEventListener("keydown", onKey);
+
+    popover.setAttribute("aria-hidden", "false");
+    popover.classList.add("visible");
+    positionClearConfirmPopover(popover, anchorBtn);
+    // Defer so the click that opened the popover doesn't immediately close it.
+    setTimeout(() => document.addEventListener("click", onOutsideClick, true), 0);
+  });
+}
+
+function clearCircuit(anchorBtn) {
+  const doClear = () => {
+    pushHistory();
+    circuit.fill(null);
+    selectedSlot = null;
+    setExplain(null);
+    recomputeState();
+  };
+  if (!circuit.some(Boolean)) { doClear(); return; }
+  confirmClearCircuit(anchorBtn).then((ok) => { if (ok) doClear(); });
 }
 
 function createLibraryCards() {
@@ -2114,7 +2182,7 @@ function findNearestFilledSlot(fromIndex, direction) {
   return fromIndex;
 }
 
-document.getElementById("clearBtn").addEventListener("click", clearCircuit);
+document.getElementById("clearBtn").addEventListener("click", (e) => clearCircuit(e.currentTarget));
 document.getElementById("guideBtn").addEventListener("click", openGuide);
 guideCloseBtn.addEventListener("click", closeGuide);
 guidePrevBtn.addEventListener("click", () => {
@@ -4704,13 +4772,16 @@ document.getElementById("advMeasureBtn")?.addEventListener("click", advMeasureAl
 document.getElementById("expMeasureBtn")?.addEventListener("click", advMeasureAll);
 document.getElementById("advResetBtn")?.addEventListener("click", () => { advSetQubits(advNumQubits); advSetExplain(null); advUpdateReadouts(); });
 document.getElementById("expResetBtn")?.addEventListener("click",  () => { advSetQubits(advNumQubits); advSetExplain(null); advUpdateReadouts(); });
-document.getElementById("advClearBtn")?.addEventListener("click",  () => {
-  if (advGateCount() > 0 && !confirm("Clear the circuit? This removes all gates. (You can undo with Ctrl+Z.)")) return;
+function advDoClearCircuit() {
   advPushHistory(); advCircuit = new Array(advCircuitSlots || ADV_DEFAULT_DEPTH).fill(null); advPending=null; advHidePendingPrompt(); advSetExplain(null); advRecompute();
+}
+document.getElementById("advClearBtn")?.addEventListener("click",  (e) => {
+  if (advGateCount() > 0) { confirmClearCircuit(e.currentTarget).then((ok) => { if (ok) advDoClearCircuit(); }); return; }
+  advDoClearCircuit();
 });
-document.getElementById("expClearBtn")?.addEventListener("click",  () => {
-  if (advGateCount() > 0 && !confirm("Clear the circuit? This removes all gates. (You can undo with Ctrl+Z.)")) return;
-  advPushHistory(); advCircuit = new Array(advCircuitSlots || ADV_DEFAULT_DEPTH).fill(null); advPending=null; advHidePendingPrompt(); advSetExplain(null); advRecompute();
+document.getElementById("expClearBtn")?.addEventListener("click",  (e) => {
+  if (advGateCount() > 0) { confirmClearCircuit(e.currentTarget).then((ok) => { if (ok) advDoClearCircuit(); }); return; }
+  advDoClearCircuit();
 });
 
 /* Bind mode switcher */

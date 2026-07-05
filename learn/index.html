@@ -56,13 +56,14 @@
     <div class="learn-progress-bar-wrap">
       <div class="learn-progress-bar-fill" id="progressFill" style="width:0%"></div>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;margin:0 0 32px">
+    <div style="display:flex;align-items:center;gap:12px;margin:0 0 18px">
       <p style="font-size:0.82rem;color:var(--muted);margin:0" id="progressLabel">0 of 16 lessons completed</p>
       <span id="totalScoreChip" class="running-score-chip" style="margin-left:auto"><i class="fa-solid fa-star"></i> 0 / 160 pts</span>
     </div>
 
+    <div class="learn-carousel" id="learnCarousel">
     <!-- Part 1 -->
-    <div class="learn-part">
+    <div class="learn-part active" style="--part-color:var(--accent)">
       <div class="learn-part-header">
         <h2 class="learn-part-title">Part 1: Foundations</h2>
         <span class="learn-part-badge">Lessons 1–6</span>
@@ -120,7 +121,7 @@
     </div>
 
     <!-- Part 2 -->
-    <div class="learn-part">
+    <div class="learn-part" style="--part-color:var(--accent-2)">
       <div class="learn-part-header">
         <h2 class="learn-part-title">Part 2: How They Work</h2>
         <span class="learn-part-badge">Lessons 7–11</span>
@@ -170,7 +171,7 @@
     </div>
 
     <!-- Part 3 -->
-    <div class="learn-part">
+    <div class="learn-part" style="--part-color:var(--accent-3)">
       <div class="learn-part-header">
         <h2 class="learn-part-title">Part 3: Algorithms</h2>
         <span class="learn-part-badge">Lessons 12–16</span>
@@ -217,6 +218,21 @@
           <div class="learn-lesson-status" data-lesson="15-the-future"></div>
         </a>
       </div>
+    </div>
+    </div>
+
+    <div class="learn-carousel-nav">
+      <button id="prevPartBtn" class="btn btn-soft icon-btn" aria-label="Previous module">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+      <div class="learn-carousel-dots" id="learnDots">
+        <button class="learn-dot active" data-index="0" aria-label="Go to Part 1"></button>
+        <button class="learn-dot" data-index="1" aria-label="Go to Part 2"></button>
+        <button class="learn-dot" data-index="2" aria-label="Go to Part 3"></button>
+      </div>
+      <button id="nextPartBtn" class="btn btn-soft icon-btn" aria-label="Next module">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
     </div>
   </div>
 
@@ -283,6 +299,32 @@
       var maxPts = total * 10;
       var chip = document.getElementById("totalScoreChip");
       if (chip) chip.innerHTML = '<i class="fa-solid fa-star"></i> ' + totalPts + ' / ' + maxPts + ' pts';
+
+      // Module carousel
+      var parts = document.querySelectorAll("#learnCarousel .learn-part");
+      var dots = document.querySelectorAll("#learnDots .learn-dot");
+      var prevBtn = document.getElementById("prevPartBtn");
+      var nextBtn = document.getElementById("nextPartBtn");
+      var current = 0;
+
+      function showPart(index) {
+        current = Math.max(0, Math.min(index, parts.length - 1));
+        parts.forEach(function (part, i) {
+          part.classList.toggle("active", i === current);
+        });
+        dots.forEach(function (dot, i) {
+          dot.classList.toggle("active", i === current);
+        });
+        if (prevBtn) prevBtn.disabled = current === 0;
+        if (nextBtn) nextBtn.disabled = current === parts.length - 1;
+      }
+
+      if (prevBtn) prevBtn.addEventListener("click", function () { showPart(current - 1); });
+      if (nextBtn) nextBtn.addEventListener("click", function () { showPart(current + 1); });
+      dots.forEach(function (dot) {
+        dot.addEventListener("click", function () { showPart(parseInt(dot.dataset.index, 10)); });
+      });
+      showPart(0);
     })();
   </script>
 </body>
